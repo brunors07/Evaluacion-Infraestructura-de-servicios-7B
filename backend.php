@@ -37,6 +37,9 @@ $mailFromName = getenv('MAIL_FROM_NAME') ?: 'Registro de Evento';
 // Variable action para definir qué hacer
 $action = $_REQUEST['action'] ?? '';
 
+
+switch ($action) {
+
 case 'read':
     case 'list':
     case 'get':
@@ -44,8 +47,6 @@ case 'read':
         $registros = $stmt->fetchAll();
         echo json_encode(['success' => true, 'data' => $registros]);
         break;
-
-switch ($action) {
     case 'create':
         $nombre = $_POST['nombre'] ?? '';
         $correo = $_POST['correo'] ?? '';
