@@ -37,6 +37,14 @@ $mailFromName = getenv('MAIL_FROM_NAME') ?: 'Registro de Evento';
 // Variable action para definir qué hacer
 $action = $_REQUEST['action'] ?? '';
 
+case 'read':
+    case 'list':
+    case 'get':
+        $stmt = $pdo->query("SELECT id, nombre, correo, institucion FROM participantes ORDER BY id DESC");
+        $registros = $stmt->fetchAll();
+        echo json_encode(['success' => true, 'data' => $registros]);
+        break;
+
 switch ($action) {
     case 'create':
         $nombre = $_POST['nombre'] ?? '';
