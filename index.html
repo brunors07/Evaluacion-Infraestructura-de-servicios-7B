@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Participantes | Landing Page</title>
+    
+    <!-- Materialize CSS CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+    
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <!-- Estilos Personalizados Básicos -->
+    <style>
+        body {
+            display: flex;
+            min-height: 100vh;
+            flex-direction: column;
+            background-color: #f4f6f8;
+        }
+        main {
+            flex: 1 0 auto;
+            margin-top: -40px; 
+        }
+        .hero {
+            background: linear-gradient(135deg, #1e88e5 0%, #1565c0 100%);
+            color: white;
+            padding: 80px 0 100px 0;
+            text-align: center;
+        }
+        .hero h1 {
+            margin-top: 0;
+            font-size: 3rem;
+            font-weight: 300;
+        }
+        .card-panel {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .action-icons i {
+            cursor: pointer;
+            margin: 0 5px;
+            transition: color 0.3s;
+        }
+        .action-icons i.edit-icon:hover { color: #1e88e5; }
+        .action-icons i.delete-icon:hover { color: #e53935; }
+        .action-icons i.email-icon:hover { color: #4caf50; } /* Nuevo color para botón de enviar correo */
+    </style>
+</head>
+<body>
+
+    <header class="hero">
+        <div class="container">
+            <h1>Regístrate al Evento</h1>
+            <p class="flow-text">Asegura tu lugar registrando tus datos a continuación.</p>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="row">
+                <!-- Columna del Formulario -->
+                <div class="col s12 m5">
+                    <div class="card-panel">
+                        <h5 class="center-align" id="form-title">Nuevo Registro</h5>
+                        <form id="registro-form">
+                            <input type="hidden" id="edit-id" value="-1">
+                            
+                            <div class="input-field">
+                                <i class="material-icons prefix">person</i>
+                                <input id="nombre" type="text" required>
+                                <label for="nombre">Nombre Completo</label>
+                            </div>
+
+                            <div class="input-field">
+                                <i class="material-icons prefix">email</i>
+                                <input id="correo" type="email" required>
+                                <label for="correo">Correo Electrónico</label>
+                            </div>
+
+                            <div class="input-field">
+                                <i class="material-icons prefix">business</i>
+                                <input id="institucion" type="text" required>
+                                <label for="institucion">Institución o Empresa</label>
+                            </div>
+
+                            <div class="center-align">
+                                <button class="btn waves-effect waves-light blue darken-2" type="submit" id="btn-submit">
+                                    Guardar <i class="material-icons right">save</i>
+                                </button>
+                                <button class="btn waves-effect waves-light grey" type="button" id="btn-cancel" style="display: none;">
+                                    Cancelar <i class="material-icons right">cancel</i>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Columna de la Tabla de Registros -->
+                <div class="col s12 m7">
+                    <div class="card-panel">
+                        <h5 class="center-align">Participantes Registrados</h5>
+                        <table class="highlight responsive-table">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Correo</th>
+                                    <th>Institución</th>
+                                    <th class="center-align">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body">
+                                <!-- Los registros se inyectarán aquí vía JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Materialize JS CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    
+    <!-- Lógica de la Aplicación -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            M.updateTextFields();
+            renderTabla();
+        });
+
+        const formulario = document.getElementById('registro-form');
+        const inputNombre = document.getElementById('nombre');
+        const inputCorreo = document.getElementById('correo');
+        const inputInstitucion = document.getElementById('institucion');
+        const inputEditId = document.getElementById('edit-id');
+        const tablaBody = document.getElementById('tabla-body');
+        const btnSubmit = document.getElementById('btn-submit');
+        const btnCancel = document.getElementById('btn-cancel');
+        const formTitle = document.getElementById('form-title');
+
+        // Función para cargar los registros desde el backend (MySQL)
+        async function renderTabla() {
+            try {
+                const response = await fetch('backend.php?action=read');
+                const registros = await response.json();
+                
+                tablaBody.innerHTML = '';
+
+                if (registros.length === 0) {
+                    tablaBody.innerHTML = '<tr><td colspan="4" class="center-align grey-text">No hay participantes registrados aún.</td></tr>';
+                    return;
+                }
+
+                registros.forEach((registro) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${registro.nombre}</td>
+                        <td>${registro.correo}</td>
+                        <td>${registro.institucion}</td>
+                        <td class="center-align action-icons">
+                            <!-- Botón Enviar Correo añadido aquí -->
+                            <i class="material-icons email-icon" onclick="enviarCorreo(${registro.id})" title="Enviar Correo de Confirmación">mail</i>
+                            <i class="material-icons edit-icon" onclick="editarRegistro(${registro.id}, '${registro.nombre}', '${registro.correo}', '${registro.institucion}')" title="Editar">edit</i>
+                            <i class="material-icons delete-icon" onclick="eliminarRegistro(${registro.id})" title="Eliminar">delete</i>
+                        </td>
+                    `;
+                    tablaBody.appendChild(tr);
+                });
+            } catch (error) {
+                console.error("Error al cargar la tabla", error);
+                M.toast({html: 'Error al cargar registros', classes: 'red rounded'});
+            }
+        }
+
+        // Enviar formulario al backend
+        formulario.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('nombre', inputNombre.value.trim());
+            formData.append('correo', inputCorreo.value.trim());
+            formData.append('institucion', inputInstitucion.value.trim());
+            
+            const editId = parseInt(inputEditId.value);
+            
+            if (editId === -1) {
+                formData.append('action', 'create');
+            } else {
+                formData.append('action', 'update');
+                formData.append('id', editId);
+            }
+
+            try {
+                const response = await fetch('backend.php', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                
+                if(result.success) {
+                    M.toast({html: editId === -1 ? 'Registro guardado' : 'Registro actualizado', classes: 'green rounded'});
+                    resetearFormulario();
+                    renderTabla();
+                } else {
+                    M.toast({html: 'Error al guardar', classes: 'red rounded'});
+                }
+            } catch (error) {
+                console.error(error);
+            }
+        });
+
+        // Eliminar registro en el backend
+        async function eliminarRegistro(id) {
+            if(confirm('¿Estás seguro de que deseas eliminar este registro?')) {
+                const formData = new FormData();
+                formData.append('action', 'delete');
+                formData.append('id', id);
+                
+                try {
+                    const response = await fetch('backend.php', { method: 'POST', body: formData });
+                    const result = await response.json();
+                    
+                    if(result.success) {
+                        M.toast({html: 'Registro eliminado', classes: 'red rounded'});
+                        renderTabla();
+                        if (parseInt(inputEditId.value) === id) resetearFormulario();
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+        }
+
+        // Enviar correo electrónico
+        async function enviarCorreo(id) {
+            M.toast({html: 'Enviando correo...', classes: 'blue rounded'});
+            const formData = new FormData();
+            formData.append('action', 'send_email');
+            formData.append('id', id);
+            
+            try {
+                const response = await fetch('backend.php', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if(result.success) {
+                    M.toast({html: 'Correo enviado correctamente a ' + result.email_sent_to, classes: 'green rounded'});
+                } else {
+                    M.toast({html: 'Error al enviar correo: ' + result.message, classes: 'red rounded'});
+                }
+            } catch (error) {
+                console.error(error);
+                M.toast({html: 'Error de servidor al enviar correo', classes: 'red rounded'});
+            }
+        }
+
+        function editarRegistro(id, nombre, correo, institucion) {
+            inputNombre.value = nombre;
+            inputCorreo.value = correo;
+            inputInstitucion.value = institucion;
+            inputEditId.value = id;
+
+            formTitle.textContent = "Editar Registro";
+            btnSubmit.innerHTML = 'Actualizar <i class="material-icons right">update</i>';
+            btnSubmit.classList.replace('blue', 'orange');
+            btnCancel.style.display = 'inline-block';
+            M.updateTextFields();
+        }
+
+        btnCancel.addEventListener('click', resetearFormulario);
+
+        function resetearFormulario() {
+            formulario.reset();
+            inputEditId.value = -1;
+            formTitle.textContent = "Nuevo Registro";
+            btnSubmit.innerHTML = 'Guardar <i class="material-icons right">save</i>';
+            btnSubmit.classList.replace('orange', 'blue');
+            btnCancel.style.display = 'none';
+            M.updateTextFields();
+        }
+    </script>
+</body>
+</html>

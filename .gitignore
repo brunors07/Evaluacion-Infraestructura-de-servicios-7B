@@ -1,0 +1,6 @@
+.env
+vendor/
+db_data/
+*.sql
+*.log
+.DS_Store
