@@ -140,12 +140,13 @@
         const btnCancel = document.getElementById('btn-cancel');
         const formTitle = document.getElementById('form-title');
 
-        // Función para cargar los registros desde el backend (MySQL)
+// Función para cargar los registros desde el backend (MySQL)
         async function renderTabla() {
             try {
                 const response = await fetch('backend.php?action=read');
-                const registros = await response.json();
-                
+                const payload = await response.json();
+                const registros = Array.isArray(payload) ? payload : (payload.data || []);
+
                 tablaBody.innerHTML = '';
 
                 if (registros.length === 0) {
@@ -159,7 +160,7 @@
                         <td>${registro.nombre}</td>
                         <td>${registro.correo}</td>
                         <td>${registro.institucion}</td>
-                        <td class="center-align action-icons">
+                            <td class="center-align action-icons">
                             <!-- Botón Enviar Correo añadido aquí -->
                             <i class="material-icons email-icon" onclick="enviarCorreo(${registro.id})" title="Enviar Correo de Confirmación">mail</i>
                             <i class="material-icons edit-icon" onclick="editarRegistro(${registro.id}, '${registro.nombre}', '${registro.correo}', '${registro.institucion}')" title="Editar">edit</i>
