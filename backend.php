@@ -39,6 +39,23 @@ $action = $_REQUEST['action'] ?? '';
 
 
 switch ($action) {
+case 'update':
+        $id = (int)($_POST['id'] ?? 0);
+        $nombre = $_POST['nombre'] ?? '';
+        $correo = $_POST['correo'] ?? '';
+        $institucion = $_POST['institucion'] ?? '';
+
+        $stmt = $pdo->prepare("UPDATE participantes SET nombre = ?, correo = ?, institucion = ? WHERE id = ?");
+        $success = $stmt->execute([$nombre, $correo, $institucion, $id]);
+        echo json_encode(['success' => $success]);
+        break;
+
+    case 'delete':
+        $id = (int)($_POST['id'] ?? 0);
+        $stmt = $pdo->prepare("DELETE FROM participantes WHERE id = ?");
+        $success = $stmt->execute([$id]);
+        echo json_encode(['success' => $success]);
+        break;
 
 case 'read':
     case 'list':
